@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Shinobi Clash HD — Offline Prototype</title>
+<style>
+:root{--gold:#ffd36a;--cyan:#5be7ff;--panel:rgba(9,15,32,.88);--line:rgba(151,205,255,.35)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080e1c;color:#fff;font-family:system-ui,Arial;touch-action:none}
+#game{display:block;width:100vw;height:100dvh;background:#101b35}
+#top{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:min(980px,96vw);display:grid;grid-template-columns:1fr 70px 1fr;gap:12px;pointer-events:none}
+.panel{background:linear-gradient(135deg,rgba(8,15,34,.92),rgba(22,34,62,.82));border:1px solid var(--line);border-radius:12px;padding:8px 10px;box-shadow:0 6px 22px #0008}
+.name{font-weight:900;letter-spacing:1px;font-size:clamp(11px,2vw,16px);display:flex;justify-content:space-between}
+.bar{height:13px;background:#20283b;border:1px solid #ffffff44;border-radius:20px;overflow:hidden;margin-top:5px}
+.fill{height:100%;width:100%;transition:width .15s;background:linear-gradient(90deg,#ff4b48,#ffb347)}
+.chakra{height:7px;margin-top:4px}.chakra .fill{background:linear-gradient(90deg,#168fff,#72eaff)}
+#timer{display:grid;place-items:center;font-size:28px;font-weight:1000;color:var(--gold);text-shadow:0 2px 8px #000;background:#10182bdc;border:1px solid #f7c96b88;border-radius:12px}
+#hint{position:absolute;top:90px;left:50%;transform:translateX(-50%);font-size:12px;color:#e3edff;background:#081226a8;padding:6px 10px;border-radius:20px;white-space:nowrap}
+#bottom{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:space-between;align-items:end;padding:0 14px;pointer-events:none}
+#joystick{width:128px;height:128px;border:2px solid #d5e9ff66;border-radius:50%;background:#10213c88;position:relative;pointer-events:auto;touch-action:none}
+#stick{width:48px;height:48px;border-radius:50%;position:absolute;left:38px;top:38px;background:linear-gradient(#d7eaff,#607da8);border:2px solid #fff9;box-shadow:0 3px 12px #0009}
+#actions{display:grid;grid-template-columns:repeat(3, minmax(54px,68px));gap:8px;pointer-events:auto}
+.action{height:58px;border-radius:16px;border:1px solid #ffffff66;background:linear-gradient(145deg,#263e66ee,#101a32ee);color:#fff;font-weight:900;font-size:11px;box-shadow:0 5px 12px #0008;position:relative;touch-action:none}
+.action strong{display:block;font-size:17px}.action small{display:block;color:#a9dfff;font-size:10px}
+.action:active{transform:scale(.95);filter:brightness(1.35)}
+.action.cool{filter:grayscale(.8);opacity:.58}
+.action .cd{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;color:#fff;text-shadow:0 2px 4px #000;background:#0007;border-radius:15px}
+#desktopHelp{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font-size:11px;color:#d9e7ff99;text-align:center;pointer-events:none}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#17294bdc,#050914f2);z-index:5}
+.card{width:min(440px,92vw);padding:24px;border:1px solid #78cfff66;border-radius:22px;background:linear-gradient(145deg,#172947,#0a1225);box-shadow:0 20px 70px #000b;text-align:center}
+.card h1{margin:0 0 6px;color:#ffdc83;font-size:clamp(24px,6vw,36px);letter-spacing:1px}.card p{color:#c8d9f3;font-size:14px;line-height:1.5}
+.primary{border:0;border-radius:12px;padding:13px 22px;background:linear-gradient(90deg,#ff9e38,#ffd66f);color:#251300;font-weight:1000;font-size:15px;margin-top:10px}
+#result{font-size:25px;font-weight:1000;color:var(--gold)}
+@media(min-width:850px){#bottom{bottom:18px}#joystick{opacity:.55}#actions{opacity:.8}#desktopHelp{bottom:8px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="top">
+ <div class="panel"><div class="name"><span>UZUMAKI NARUTO</span><span id="pHpTxt">100/100</span></div><div class="bar"><div id="pHp" class="fill"></div></div><div class="bar chakra"><div id="pCh" class="fill"></div></div></div>
+ <div id="timer">99</div>
+ <div class="panel"><div class="name"><span>UCHIHA SASUKE</span><span id="eHpTxt">100/100</span></div><div class="bar"><div id="eHp" class="fill"></div></div><div class="bar chakra"><div id="eCh" class="fill"></div></div></div>
+</div>
+<div id="hint">OFFLINE • Naruto vs AI Sasuke</div>
+<div id="bottom">
+ <div id="joystick"><div id="stick"></div></div>
+ <div id="actions">
+  <button class="action" data-act="guard"><strong>🛡</strong>THỦ</button>
+  <button class="action" data-act="jump"><strong>⬆</strong>NHẢY</button>
+  <button class="action" data-act="attack"><strong>✦</strong>ĐÁNH</button>
+  <button class="action" data-act="rasengan"><strong>螺</strong>RASENGAN<small>20 chakra</small></button>
+  <button class="action" data-act="clone"><strong>影</strong>ẢNH PHÂN THÂN<small>12 chakra</small></button>
+  <button class="action" data-act="ultimate"><strong>☄</strong>ULTIMATE<small>50 chakra</small></button>
+ </div>
+</div>
+<div id="desktopHelp">PC: A/D di chuyển • W/↑ nhảy • J đánh • K Rasengan • L phân thân • U Ultimate • S thủ</div>
+<div id="overlay"><div class="card"><h1>SHINOBI CLASH</h1><p>Prototype HTML5 offline — đấu 1 vs 1 với AI.<br>Điều khiển bằng phím hoặc nút cảm ứng.</p><p><b>Rasengan:</b> 20 chakra · 18 damage · hồi 4s<br><b>Ảnh phân thân:</b> 12 chakra · 10 damage · hồi 3s<br><b>Ultimate:</b> 50 chakra · 35 damage · hồi 12s</p><button class="primary" id="start">BẮT ĐẦU TRẬN ĐẤU</button></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+const $=id=>document.getElementById(id);
+const maxHp=100,maxCh=100;
+let running=false,ended=false,time=99,last=0,aiClock=0,particles=[];
+const cooldowns={attack:0,rasengan:0,clone:0,ultimate:0};
+const cfg={
+ rasengan:{cd:4,cost:20,damage:18,range:210,label:'RASENGAN'},
+ clone:{cd:3,cost:12,damage:10,range:155,label:'ẢNH PHÂN THÂN'},
+ ultimate:{cd:12,cost:50,damage:35,range:280,label:'ULTIMATE'}
+};
+const player={x:W*.25,y:0,vx:0,vy:0,hp:100,ch:35,face:1,ground:true,guard:false,attack:0,hitFlash:0,name:'Naruto'};
+const enemy={x:W*.75,y:0,vx:0,vy:0,hp:100,ch:40,face:-1,ground:true,guard:false,attack:0,hitFlash:0,name:'Sasuke'};
+const floor=()=>H*.76;
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function spawn(x,y,color,n=12){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*260,vy:(Math.random()-.7)*220,life:.45+Math.random()*.35,color,r:2+Math.random()*5})}
+function drawStage(){
+ let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1b3d69');g.addColorStop(.58,'#567c9a');g.addColorStop(1,'#17243a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // distant mountains
+ ctx.fillStyle='#243b5a';ctx.beginPath();ctx.moveTo(0,floor());for(let x=0;x<=W+100;x+=100)ctx.lineTo(x,floor()-70-Math.sin(x*.013)*55);ctx.lineTo(W,floor());ctx.fill();
+ // village silhouettes
+ for(let i=0;i<12;i++){let x=i*W/10;ctx.fillStyle=i%2?'#344d65':'#405b70';ctx.fillRect(x,floor()-95-(i%3)*20,55,95+(i%3)*20);ctx.fillStyle='#b9c9d0';ctx.fillRect(x+12,floor()-75-(i%3)*20,8,12);ctx.fillRect(x+31,floor()-75-(i%3)*20,8,12)}
+ ctx.fillStyle='#293344';ctx.fillRect(0,floor(),W,H-floor());ctx.fillStyle='#61717b';ctx.fillRect(0,floor(),W,8);
+ for(let i=0;i<24;i++){ctx.strokeStyle='#ffffff12';ctx.beginPath();ctx.moveTo(i*W/20,floor()+12);ctx.lineTo(i*W/20-20,floor()+60);ctx.stroke()}
+}
+function drawFighter(f,isPlayer){
+ const x=f.x,y=f.y,sc=Math.max(.75,Math.min(1.1,H/700));
+ ctx.save();ctx.translate(x,y);ctx.scale(f.face,1);
+ if(f.hitFlash>0)ctx.globalAlpha=.55+Math.sin(performance.now()*.05)*.35;
+ // shadow
+ ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(0,4,27,8,0,0,Math.PI*2);ctx.fill();
+ // legs
+ ctx.strokeStyle=isPlayer?'#ef8b24':'#252a39';ctx.lineWidth=12;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(-7,-28);ctx.lineTo(-14,-4);ctx.moveTo(8,-28);ctx.lineTo(17,-4);ctx.stroke();
+ // body
+ ctx.fillStyle=isPlayer?'#ed7e1d':'#39475e';ctx.beginPath();ctx.roundRect(-18,-76,36,52,9);ctx.fill();
+ ctx.fillStyle=isPlayer?'#252d3c':'#24263b';ctx.fillRect(-18,-57,36,9);
+ // arm
+ ctx.strokeStyle=isPlayer?'#ed7e1d':'#39475e';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(-12,-66);ctx.lineTo(-27,-43);ctx.lineTo(-35,-48);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(12,-66);ctx.lineTo(26,-49);ctx.stroke();
+ // head/hair
+ ctx.fillStyle='#f0bd91';ctx.beginPath();ctx.arc(0,-91,16,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=isPlayer?'#f4c51d':'#171a25';ctx.beginPath();ctx.moveTo(-17,-91);ctx.lineTo(-20,-111);ctx.lineTo(-8,-103);ctx.lineTo(0,-119);ctx.lineTo(8,-103);ctx.lineTo(19,-111);ctx.lineTo(16,-88);ctx.closePath();ctx.fill();
+ // headband
+ ctx.fillStyle='#9ca9b9';ctx.fillRect(-15,-97,30,6);ctx.fillStyle='#33445d';ctx.fillRect(-4,-97,9,6);
+ // face
+ ctx.fillStyle='#172033';ctx.fillRect(5,-91,4,3);
+ // chakra aura if charged
+ if(f.attack>0){ctx.strokeStyle=isPlayer?'#58dfff':'#9a82ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-54,34+Math.random()*5,0,Math.PI*2);ctx.stroke()}
+ if(f.guard){ctx.strokeStyle='#75cfff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,-55,40,-1.2,1.2);ctx.stroke()}
+ ctx.restore();
+}
+function updateBars(){
+ $('pHp').style.width=player.hp+'%';$('eHp').style.width=enemy.hp+'%';$('pCh').style.width=player.ch+'%';$('eCh').style.width=enemy.ch+'%';
+ $('pHpTxt').textContent=Math.ceil(player.hp)+'/100';$('eHpTxt').textContent=Math.ceil(enemy.hp)+'/100';
+ document.querySelectorAll('.action[data-act]').forEach(b=>{let a=b.dataset.act,cd=cooldowns[a]||0;b.classList.toggle('cool',cd>0);let old=b.querySelector('.cd');if(old)old.remove();if(cd>0){let s=document.createElement('span');s.className='cd';s.textContent=cd.toFixed(1);b.appendChild(s)}});
+}
+function damage(target,amount,from){let dealt=target.guard?Math.ceil(amount*.25):amount;target.hp=clamp(target.hp-dealt,0,100);target.hitFlash=.18;from.ch=clamp(from.ch+8,0,100);spawn(target.x,target.y-55,target.guard?'#8bdfff':'#ffb04d',target.guard?6:14)}
+function doAttack(type,attacker,target,isPlayer){
+ if(!running||ended)return;
+ if(type==='attack'){if(cooldowns.attack>0)return;cooldowns.attack=.55;attacker.attack=.22;attacker.ch=clamp(attacker.ch+5,0,100);if(Math.abs(attacker.x-target.x)<105)damage(target,7,attacker);return}
+ const c=cfg[type];if(!c||cooldowns[type]>0||attacker.ch<c.cost)return;
+ attacker.ch-=c.cost;cooldowns[type]=c.cd;attacker.attack=.55;
+ spawn(attacker.x+attacker.face*35,attacker.y-55,type==='rasengan'?'#38cfff':type==='clone'?'#b8e9ff':'#a58bff',20);
+ if(Math.abs(attacker.x-target.x)<c.range && attacker.face*(target.x-attacker.x)>0){damage(target,c.damage,attacker);spawn(target.x,target.y-55,type==='ultimate'?'#d9a8ff':'#5eeaff',24)}
+}
+function act(a){if(a==='jump'){if(player.ground){player.vy=-520;player.ground=false}}else if(a==='guard')player.guard=true;else doAttack(a,player,enemy,true)}
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup'].includes(e.key.toLowerCase()))e.preventDefault();if(e.repeat)return;let k=e.key.toLowerCase();if(k==='j')act('attack');if(k==='k')act('rasengan');if(k==='l')act('clone');if(k==='u')act('ultimate');if(k==='w'||k==='arrowup')act('jump');if(k==='s')player.guard=true});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key.toLowerCase()==='s')player.guard=false});
+document.querySelectorAll('.action').forEach(b=>{
+ const a=b.dataset.act;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(a==='guard')player.guard=true;else act(a)});
+ if(a==='guard')['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>player.guard=false));
+});
+let joy={active:false,x:0};
+const joyEl=$('joystick'),stick=$('stick');
+function joyMove(e){let r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),m=42;if(len>m){dx=dx/len*m;dy=dy/len*m}stick.style.left=(40+dx)+'px';stick.style.top=(40+dy)+'px';joy.x=dx/m}
+joyEl.addEventListener('pointerdown',e=>{joy.active=true;joyEl.setPointerCapture(e.pointerId);joyMove(e)});
+joyEl.addEventListener('pointermove',e=>{if(joy.active)joyMove(e)});
+function resetJoy(){joy.active=false;joy.x=0;stick.style.left='38px';stick.style.top='38px'}
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>joyEl.addEventListener(ev,resetJoy));
+function ai(dt){
+ aiClock-=dt;let dx=player.x-enemy.x,dist=Math.abs(dx);enemy.face=dx>0?1:-1;enemy.guard=dist<100&&Math.random()<.018;
+ if(dist>100)enemy.vx=Math.sign(dx)*105;else enemy.vx=0;
+ if(aiClock<=0){aiClock=.55+Math.random()*.55;if(dist<220&&enemy.ch>=20&&Math.random()<.35)doAttack(Math.random()<.65?'rasengan':'clone',enemy,player,false);else if(dist<95)doAttack('attack',enemy,player,false)}
+}
+function finish(winner){ended=true;running=false;$('overlay').style.display='flex';$('overlay').innerHTML=`<div class="card"><h1 id="result">${winner}</h1><p>${winner==='NARUTO CHIẾN THẮNG!'?'Bạn đã thắng trận đấu!':'Sasuke đã thắng trận này.'}</p><button class="primary" id="again">ĐÁNH LẠI</button></div>`;$('again').onclick=()=>location.reload()}
+function update(dt){
+ time=Math.max(0,time-dt);$('timer').textContent=Math.ceil(time);
+ for(let k in cooldowns)cooldowns[k]=Math.max(0,cooldowns[k]-dt);
+ player.vx=0;if(keys.a||keys.arrowleft)player.vx=-230;if(keys.d||keys.arrowright)player.vx=230;if(joy.active)player.vx=joy.x*230;
+ if(player.vx)player.face=Math.sign(player.vx);
+ if(player.ground===false&&player.vy===0)player.vy=0;
+ ai(dt);
+ for(let f of [player,enemy]){
+  f.x=clamp(f.x+f.vx*dt,35,W-35);f.y+=0;
+  if(!f.ground){f.vy+=1250*dt;f.y+=f.vy*dt;if(f.y>=0){f.y=0;f.vy=0;f.ground=true}}
+  f.hitFlash=Math.max(0,f.hitFlash-dt);f.attack=Math.max(0,f.attack-dt);
+ }
+ if(player.hp<=0)finish('SASUKE CHIẾN THẮNG!');else if(enemy.hp<=0)finish('NARUTO CHIẾN THẮNG!');else if(time<=0)finish(player.hp>=enemy.hp?'NARUTO CHIẾN THẮNG!':'SASUKE CHIẾN THẮNG!');
+ particles=particles.filter(p=>p.life>0);for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;p.vy+=350*dt}
+ updateBars();
+}
+function render(){
+ drawStage();ctx.save();ctx.translate(0,floor());
+ drawFighter(player,true);drawFighter(enemy,false);ctx.restore();
+ for(let p of particles){ctx.globalAlpha=clamp(p.life*2,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y, p.r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+}
+function loop(t){let dt=Math.min((t-last)/1000||0,.033);last=t;if(running)update(dt);render();requestAnimationFrame(loop)}
+$('start').onclick=()=>{$('overlay').style.display='none';running=true;last=performance.now()};
+requestAnimationFrame(loop);
+})();
+</script>
+</body></html>

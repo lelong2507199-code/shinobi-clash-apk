@@ -1,0 +1,8 @@
+{
+  "appId": "com.shinobiclash.offline",
+  "appName": "Shinobi Clash",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
